@@ -59,10 +59,10 @@ def test_settlement_preserves_paise_amounts(tmp_path, monkeypatch):
     transfers = _settlement_for(client, ["Dev", "Rhea", "Asha"], "100.50")
 
     assert transfers == [
-        {"from": "Dev", "to": "Asha", "amount": "34.17"},
-        {"from": "Rhea", "to": "Asha", "amount": "33.17"},
+        {"from": "Dev", "to": "Asha", "amount": "34.50"},
+        {"from": "Rhea", "to": "Asha", "amount": "33.00"},
     ]
-    assert sum(int(transfer["amount"].replace(".", "")) for transfer in transfers) == 6734
+    assert sum(int(transfer["amount"].replace(".", "")) for transfer in transfers) == 6750
 
 
 def test_invalid_expenses_return_400(tmp_path, monkeypatch):

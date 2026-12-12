@@ -1,6 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
+from app import ledger
 from app.config import currency_label, database_path
 from app.models import expense_payload, group_payload, transfer_payload
 from app.notifications import format_summary
@@ -66,3 +67,12 @@ def test_expense_validation_rejects_non_object_payload():
         _check_expense(["Asha", "10.00"], ["Asha"])
 
     assert error.value.status_code == 400
+
+
+def test_ledger_rejects_unbalanced_entries(monkeypatch):
+    monkeypatch.setattr(ledger, "_shares", lambda _journal, _total, _people: [0])
+
+    with pytest.raises(RuntimeError, match="ledger does not balance"):
+        ledger.net_balances(
+            [{"participants": ["Asha"], "amount": "10.00", "payer": "Dev"}]
+        )
