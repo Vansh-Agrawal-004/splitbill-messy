@@ -22,9 +22,19 @@ def test_invalid_group_requests_return_400(tmp_path, monkeypatch):
 
     blank_name = client.post("/groups", json={"name": " ", "participants": ["Asha"]})
     blank_participant = client.post("/groups", json={"name": "Dinner", "participants": [" "]})
+    missing_participants = client.post("/groups", json={"name": "Dinner"})
+    empty_participants = client.post(
+        "/groups", json={"name": "Dinner", "participants": []}
+    )
+    duplicate_participants = client.post(
+        "/groups", json={"name": "Dinner", "participants": ["Asha", "Asha"]}
+    )
 
     assert blank_name.status_code == 400
     assert blank_participant.status_code == 400
+    assert missing_participants.status_code == 400
+    assert empty_participants.status_code == 400
+    assert duplicate_participants.status_code == 400
 
 
 def test_missing_group_returns_404(tmp_path, monkeypatch):

@@ -10,29 +10,44 @@ from app.settlement_engine import settle
 router = APIRouter()
 
 
-def _check_expense(payload, members):
+def _require_payload(payload):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Request body must be an object")
+    return payload
+
+
+def _require_payer(payload, members):
     payer = payload.get("payer")
     if not isinstance(payer, str) or not payer.strip():
         raise HTTPException(status_code=400, detail="Payer must be a group participant")
     payer = payer.strip()
     if payer not in members:
         raise HTTPException(status_code=400, detail="Payer must be a group participant")
-    raw_amount = payload.get("amount")
+    return payer
+
+
+def _require_amount(payload):
     try:
-        amount = parse_amount(raw_amount)
+        amount = parse_amount(payload.get("amount"))
     except ValueError as error:
         raise HTTPException(
             status_code=400,
             detail="Amount must be a positive rupee string with two decimal places",
         ) from error
+    return f"{amount:.2f}"
+
+
+def _require_description(payload):
     description = payload.get("description") or ""
     if not isinstance(description, str):
         raise HTTPException(status_code=400, detail="Description must be a string")
+    return description.strip()
+
+
+def _require_participants(payload, members):
     chosen = payload.get("participants")
     if chosen is None:
-        chosen = list(members)
+        return list(members)
     if not isinstance(chosen, list) or len(chosen) == 0:
         raise HTTPException(status_code=400, detail="Participants must be a non-empty list")
     cleaned = []
@@ -42,7 +57,16 @@ def _check_expense(payload, members):
         if person.strip() in cleaned:
             raise HTTPException(status_code=400, detail="Participants must be unique")
         cleaned.append(person.strip())
-    return payer, f"{amount:.2f}", description.strip(), cleaned
+    return cleaned
+
+
+def _check_expense(payload, members):
+    payload = _require_payload(payload)
+    payer = _require_payer(payload, members)
+    amount = _require_amount(payload)
+    description = _require_description(payload)
+    participants = _require_participants(payload, members)
+    return payer, amount, description, participants
 
 
 @router.post("/groups/{group_id}/expenses")

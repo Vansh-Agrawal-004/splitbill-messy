@@ -33,6 +33,9 @@ def test_stores_an_expense(tmp_path, monkeypatch):
     )
     assert response.status_code == 201
     assert response.json()["payer"] == "Asha"
+    summary = client.get(f"/groups/{group_id}/summary")
+    assert summary.status_code == 200
+    assert summary.json()["summary"] == "Trip | Dev pays Asha Rs 25.00"
 
 
 def test_settlement_allocates_leftover_whole_rupees_in_participant_order(tmp_path, monkeypatch):
@@ -68,12 +71,29 @@ def test_invalid_expenses_return_400(tmp_path, monkeypatch):
     created = client.post("/groups", json={"name": "Dinner", "participants": ["Asha", "Dev"]})
     group_id = created.json()["id"]
     invalid_expenses = [
+        {"payer": "", "amount": "10.00", "description": "test"},
+        {"payer": 12, "amount": "10.00", "description": "test"},
         {"payer": "Unknown", "amount": "10.00", "description": "test"},
+        {"payer": "Asha", "amount": "10.00", "description": ["not a string"]},
+        {"payer": "Asha", "amount": "10.00", "description": "test", "participants": []},
+        {"payer": "Asha", "amount": "10.00", "description": "test", "participants": "Asha"},
         {
             "payer": "Asha",
             "amount": "10.00",
             "description": "test",
             "participants": ["Unknown"],
+        },
+        {
+            "payer": "Asha",
+            "amount": "10.00",
+            "description": "test",
+            "participants": [1],
+        },
+        {
+            "payer": "Asha",
+            "amount": "10.00",
+            "description": "test",
+            "participants": ["Asha", "Asha"],
         },
     ]
 
@@ -87,7 +107,17 @@ def test_amounts_must_be_positive_strings_with_two_decimal_places(tmp_path, monk
     client = TestClient(create_app())
     created = client.post("/groups", json={"name": "Dinner", "participants": ["Asha", "Dev"]})
     group_id = created.json()["id"]
-    invalid_amounts = ["100", "100.0", "100.000", "₹100.00", "0.00", "-1.00", "NaN", "not-money", 100.0]
+    invalid_amounts = [
+        "100",
+        "100.0",
+        "100.000",
+        "₹100.00",
+        "0.00",
+        "-1.00",
+        "NaN",
+        "not-money",
+        100.0,
+    ]
 
     for amount in invalid_amounts:
         response = client.post(
