@@ -1,15 +1,13 @@
-def to_float(value):
-    if isinstance(value, str):
-        value = value.strip().replace("Rs", "").replace("₹", "")
-    return float(value)
+import re
+from decimal import Decimal
+
+_AMOUNT_PATTERN = re.compile(r"[0-9]+\.[0-9]{2}\Z")
 
 
-def round_rupees(value):
-    return round(to_float(value), 2)
-
-
-def as_money(value):
-    # Sometimes a string, sometimes a float. Callers guess.
-    if isinstance(value, str):
-        return f"{round_rupees(value):.2f}"
-    return round(value, 2)
+def parse_amount(value):
+    if not isinstance(value, str) or _AMOUNT_PATTERN.fullmatch(value) is None:
+        raise ValueError("Amount must be a positive rupee string with two decimal places")
+    amount = Decimal(value)
+    if amount <= 0:
+        raise ValueError("Amount must be positive")
+    return amount
